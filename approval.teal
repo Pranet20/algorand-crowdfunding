@@ -1,23 +1,67 @@
 #pragma version 6
+txn RekeyTo
+global ZeroAddress
+==
+assert
+txn OnCompletion
+int NoOp
+==
+assert
 txn ApplicationID
 int 0
 ==
 bnz main_l4
-txn OnCompletion
-int NoOp
-==
+txn ApplicationID
+int 0
+!=
 bnz main_l3
 err
 main_l3:
+global GroupSize
+int 2
+==
+assert
+txn GroupIndex
+int 1
+==
+assert
+gtxn 0 TypeEnum
+int pay
+==
+assert
+gtxn 0 Sender
+txn Sender
+==
+assert
+gtxn 0 Receiver
+global CurrentApplicationAddress
+==
+assert
+gtxn 0 Amount
+int 0
+>
+assert
+gtxn 0 CloseRemainderTo
+global ZeroAddress
+==
+assert
+gtxn 0 RekeyTo
+global ZeroAddress
+==
+assert
 byte "total_funds"
 byte "total_funds"
 app_global_get
-txn Amount
+gtxn 0 Amount
 +
 app_global_put
 int 1
 return
 main_l4:
+global GroupSize
+int 1
+==
+assert
 byte "total_funds"
 int 0
 app_global_put
