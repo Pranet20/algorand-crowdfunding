@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Campaign lab · Local simulation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a1724;color:#f3f9ff;font:1rem/1.55 system-ui}
+main{max-width:42rem;margin:6vh auto;padding:1.5rem}small{letter-spacing:.15em;color:#61deb5}
+h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.1;margin:.6em 0}
+section{background:#12283b;border:1px solid #31516a;padding:1.3rem;border-radius:1rem;margin:1rem 0}
+label,output,progress{display:block;width:100%;margin:.7rem 0}progress{accent-color:#61deb5;height:1.4rem}
+button,input,select{border:0;color:#112537;background:#ebf5ff;border-radius:.45rem;padding:.7rem;font:inherit;max-width:100%}
+button{cursor:pointer;background:#61deb5;font-weight:650;margin:.25rem 0}button:disabled{opacity:.55;cursor:default}
+@media(prefers-reduced-motion:no-preference){button{transition:transform .15s}button:enabled:hover{transform:translateY(-2px)}}
+</style>
+<main><small>LOCAL SIMULATION · NO WALLET</small><h1>Campaign lab</h1>
+<p>Try a successful payout or a failed campaign. All amounts are simulated microAlgos. Reload to reset.</p>
+<form id="create"><label>Goal <input id="goal" type="number" min="1" max="1000000000" required value="100"></label>
+<label>Deadline round <input id="end" type="number" min="2" max="10000" required value="5"></label>
+<button>Start campaign</button></form>
+<section hidden id="panel">
+<output id="summary"></output><progress id="meter" aria-label="Campaign funding"></progress>
+<form id="donate"><label>Contributor <select id="actor"><option>Asha</option><option>Dev</option></select></label>
+<label>Amount <input type="number" min="1" max="1000000000" value="60" required id="amount"></label>
+<button id="add">Contribute</button></form>
+<button id="close">Advance to deadline</button>
+<button id="withdraw">Withdraw as creator</button>
+<button id="refund">Refund contributor</button>
+<p id="message" role="status"></p></section></main>
+<script>
+const el = id => document.getElementById(id);
+const balances = new Map();
+let target,deadline,total=0,round=1,paid=false;
+function render(message){
+  const name=el('actor').value, balance=balances.get(name)||0;
+  el('summary').textContent='Round '+round+' · '+total+' / '+target+' raised · '+name+' contributed '+balance;
+  el('meter').max=target; el('meter').value=total;
+  el('add').disabled=el('close').disabled=round>=deadline;
+  el('withdraw').disabled=paid||round<deadline||total<target;
+  el('refund').disabled=round<deadline||total>=target||!balance;
+  el('message').textContent=message;
+}
+el('create').onsubmit=e=>{
+  e.preventDefault();target=Number(el('goal').value);deadline=Number(el('end').value);
+  el('create').hidden=true;el('panel').hidden=false;render('Funding open until round '+deadline);
+};
+el('donate').onsubmit=e=>{
+  e.preventDefault();if(round>=deadline)return;
+  const name=el('actor').value,value=Number(el('amount').value);
+  balances.set(name,(balances.get(name)||0)+value);total+=value;render('Contribution recorded.');
+};
+el('actor').onchange=()=>render(paid?'Paid out.':'');
+el('close').onclick=()=>{round=deadline;render(total>=target?'Goal met. Creator can withdraw.':'Goal missed. Contributors can claim refunds.')};
+el('withdraw').onclick=()=>{paid=true;render('Paid '+total+' to the creator.')};
+el('refund').onclick=()=>{
+  const name=el('actor').value,value=balances.get(name);total-=value;balances.delete(name);
+  render('Refunded '+value+' to '+name+'.');
+};
+</script></html>
