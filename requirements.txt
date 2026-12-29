@@ -1,3 +1,1 @@
-pyteal
-
-
+pyteal==0.27.0
